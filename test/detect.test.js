@@ -4643,6 +4643,28 @@ Text("FAQ")`,
   );
 });
 
+test("tracked-caps-label reads Compose letter spacing written in em (issue #552)", () => {
+  const flagged = (source) => scanSource(source, "Header.kt").map((f) => f.rule);
+
+  assert.deepStrictEqual(flagged('Text("OVERVIEW", letterSpacing = 0.1.em)\n'), ["tracked-caps-label"]);
+  assert.deepStrictEqual(
+    flagged('Text("Recent activity".uppercase(), letterSpacing = 0.1.em)\n'),
+    ["tracked-caps-label"],
+  );
+  assert.deepStrictEqual(
+    flagged('Text("OVERVIEW", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em))\n'),
+    ["tracked-caps-label"],
+  );
+  // The sp form keeps its threshold of 1.
+  assert.deepStrictEqual(flagged('Text("OVERVIEW", letterSpacing = 2.sp)\n'), ["tracked-caps-label"]);
+
+  // Near misses stay quiet: tracking under 0.05em, a label that is not in
+  // capitals, and sp under 1.
+  assert.deepStrictEqual(flagged('Text("OVERVIEW", letterSpacing = 0.02.em)\n'), []);
+  assert.deepStrictEqual(flagged('Text("Overview", letterSpacing = 0.1.em)\n'), []);
+  assert.deepStrictEqual(flagged('Text("OVERVIEW", letterSpacing = 0.5.sp)\n'), []);
+});
+
 test("tracked-caps-label pairs Android style items within the same style (issue #553)", () => {
   const xml = [
     "<resources>",

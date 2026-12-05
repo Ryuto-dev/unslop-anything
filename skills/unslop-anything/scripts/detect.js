@@ -3396,8 +3396,11 @@ const rules = [
         }
       }
       if (stack === "kotlin") {
-        for (const m of matches(/letterSpacing\s*=\s*(\d+(?:\.\d+)?)\.sp\b/, code)) {
-          if (+m[1] >= 1 && capsText(m)) hits.push(m.index);
+        // Compose tracking is written in sp or em, and em is relative to the font
+        // size, so it needs its own threshold, the 0.05 the CSS and Android XML
+        // branches use (#552). sp keeps its threshold of 1.
+        for (const m of matches(/letterSpacing\s*=\s*(\d+(?:\.\d+)?)\.(sp|em)\b/, code)) {
+          if ((m[2] === "em" ? +m[1] >= 0.05 : +m[1] >= 1) && capsText(m)) hits.push(m.index);
         }
       }
       if (stack === "xml") {
