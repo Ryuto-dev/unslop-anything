@@ -5990,6 +5990,43 @@ test("clickable-div flags click handlers on header, footer and figure (issue #28
   assert.deepStrictEqual(linesFor("<figcaption onClick={open}>A</figcaption>\n"), []);
 });
 
+test("clickable-div flags click handlers on dt, dd, dl, ul and ol (issue #849)", () => {
+  const linesFor = (src, file = "a.tsx") =>
+    scanSource(src, file)
+      .filter((f) => f.rule === "clickable-div")
+      .map((f) => f.line);
+
+  // Issue #849 repro:
+  const repro = [
+    "export const Faq = ({ toggle, pick }) => (",
+    "  <>",
+    "    <dl>",
+    "      <dt onClick={() => toggle(0)}>Can I cancel any time?</dt>",
+    "      <dd onClick={() => toggle(0)}>Yes, from Settings.</dd>",
+    "    </dl>",
+    "    <ul onClick={pick}><li>Monthly</li></ul>",
+    "    <ol onClick={pick}><li>Step one</li></ol>",
+    "    <ul><li onClick={pick}>Yearly</li></ul>",
+    "  </>",
+    ");",
+  ].join("\n");
+  assert.deepStrictEqual(linesFor(repro, "Faq.tsx"), [4, 5, 7, 8, 9]);
+
+  for (const tag of ["dt", "dd", "dl", "ul", "ol"]) {
+    assert.deepStrictEqual(linesFor(`<${tag} onClick={toggle}>Item</${tag}>\n`), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} @click="toggle">Item</${tag}>\n`, "List.vue"), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} (click)="toggle()">Item</${tag}>\n`, "list.component.html"), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} on:click={toggle}>Item</${tag}>\n`, "List.svelte"), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} onclick="toggle()">Item</${tag}>\n`, "list.html"), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} x-on:click="toggle()">Item</${tag}>\n`, "list.html"), [1], tag);
+    assert.deepStrictEqual(linesFor(`<${tag} wire:click="toggle">Item</${tag}>\n`, "list.blade.php"), [1], tag);
+
+    // Interactive role + tabIndex keeps it quiet, as li does.
+    assert.deepStrictEqual(linesFor(`<${tag} onClick={toggle} role="button" tabIndex={0}>Item</${tag}>\n`), [], tag);
+  }
+  assert.deepStrictEqual(linesFor("<details><summary>Open</summary>Body</details>\n"), []);
+});
+
 test("clickable-div flags onClick on MUI and Chakra layout components like Box and Stack (issue #713)", () => {
   const linesFor = (src, file = "OrderRow.tsx") =>
     scanSource(src, file)
