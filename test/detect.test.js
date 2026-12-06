@@ -9258,6 +9258,25 @@ test("buzzword-copy skips camelCase identifiers and Supercharger (issue #665)", 
   ), [1, 2, 3]);
 });
 
+test("buzzword-copy flags blazing fast and lightning-fast (issue #848)", () => {
+  const lines = (src, file = "Hero.tsx") => scanSource(src, file, { kind: "web" })
+    .filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    "export const Hero = () => (",
+    "  <section>",
+    "    <h1>Blazing fast builds</h1>",
+    "    <p>Blazingly fast search for your docs</p>",
+    "    <p>Lightning-fast deploys</p>",
+    "    <p>Lightning fast checkout</p>",
+    "    <p>Builds finish in 1.2s</p>",
+    "    <p>Fast checkout</p>",
+    "  </section>",
+    ");",
+  ].join("\n")), [3, 4, 5, 6]);
+  // Identifier/class-name carve-outs stay quiet.
+  assert.deepStrictEqual(lines('<div className="lightning-fast-banner" />\n'), []);
+});
+
 test("sparkle-icon catches Phosphor Vue PhSparkle and web font ph-sparkle (issue #664)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
