@@ -482,6 +482,30 @@ test("oops-error flags 'Oh no', 'Uh-oh' and 'An unexpected error occurred' (issu
     assert.deepStrictEqual(scanSource('throw new Error("An unexpected error occurred");\n', "a.ts"), []);
 });
 
+test("oops-error flags 'Something has gone wrong' and 'Something\\'s gone wrong' (issue #822)", () => {
+  const src = [
+    "export const A = () => <p>Something has gone wrong.</p>;",
+    "export const B = () => <p>Something's gone wrong.</p>;",
+    "export const C = () => <p>Something\u2019s gone wrong.</p>;",
+    "export const D = () => <p>Something went wrong.</p>;",
+    "",
+  ].join("\n");
+  assert.deepStrictEqual(
+    scanSource(src, "ErrorState.tsx").filter((f) => f.rule === "oops-error").map((f) => f.line),
+    [1, 2, 3, 4],
+  );
+  // Existing carve-outs apply to the new variants too.
+  assert.deepStrictEqual(
+    scanSource(
+      "<p>Something has gone wrong with your connection. Check your network.</p>\n" +
+        "<p>Something's gone wrong with your connection. Check your network.</p>\n",
+      "ErrorState.tsx",
+    ).filter((f) => f.rule === "oops-error"),
+    [],
+  );
+  assert.deepStrictEqual(scanSource('console.error("Something has gone wrong");\n', "a.ts"), []);
+});
+
 
 test("oops-error skips messages that give a cause or a next step (issue #536)", () => {
   const oops = (src, file) => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
