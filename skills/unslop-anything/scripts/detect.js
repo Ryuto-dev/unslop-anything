@@ -3877,7 +3877,7 @@ const rules = [
         // receiver (inside apply) and with imported, unqualified COMPLEX_UNIT_*
         // constants; .dp.toSp() also runs on variables and expressions, not only
         // on literals, so the conversion suffix is matched on its own.
-        kotlin: /\bfontScale(?<!@\w*Preview\s*\([^()]{0,300}fontScale)\s*=\s*1(?:\.0+)?f\b|(?:\.|(?<![\w.]))dp\s*\.\s*toSp\s*\(|(?:\.|(?<![\w.]))setTextSize\s*\(\s*(?:TypedValue\s*\.\s*)?COMPLEX_UNIT_(?:DIP|PX)\b/,
+        kotlin: /\bfontScale(?<!@\w*Preview\s*\([^()]{0,300}fontScale)\s*=\s*1(?:\.0+)?[fF]\b|(?:\.|(?<![\w.]))dp\s*\.\s*toSp\s*\(|(?:\.|(?<![\w.]))setTextSize\s*\(\s*(?:TypedValue\s*\.\s*)?COMPLEX_UNIT_(?:DIP|PX)\b/,
       }[stack];
       // CodeRabbit follow-up on PR #701: blankComments keeps strings, so the
       // Kotlin patterns must not read string contents ("fontScale = 1f" inside
@@ -3899,7 +3899,7 @@ const rules = [
           spent += close - open;
           if (spent > SCAN_BUDGET || previews.some(([a, b]) => m.index > a && m.index < b)) continue;
           const args = [...expressionItems(source, open + 1, close - 1)];
-          if (args.length === 2 && /^\s*1(?:\.0+)?f\s*$/.test(args[1])) hits.push(m.index);
+          if (args.length === 2 && /^\s*1(?:\.0+)?[fF]\s*$/.test(args[1])) hits.push(m.index);
         }
       }
       if (stack === "dart") {

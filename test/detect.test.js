@@ -10213,6 +10213,22 @@ test("fixed-text-size reads Kotlin fontScale = 1f, .dp.toSp() and setTextSize in
   ]) assert.deepStrictEqual(lines(src), [], src);
 });
 
+test("fixed-text-size reads an uppercase 1F fontScale pin the same as 1f (issue #980)", () => {
+  const lines = (src) => scanSource(src, "Fixed.kt", { kind: "mobile" }).filter((f) => f.rule === "fixed-text-size").map((f) => f.line);
+  for (const [src, line] of [
+    ["CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1F)) {\n  content()\n}\n", 1],
+    ["CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.0F)) {\n  content()\n}\n", 1],
+    ["CompositionLocalProvider(LocalDensity provides Density(density = 2f, fontScale = 1F)) {\n  content()\n}\n", 1],
+    ["val d = Density(context.resources.displayMetrics.density, 1F)\n", 1],
+  ]) assert.deepStrictEqual(lines(src), [line], src);
+  // Quiet: a non-1 uppercase value, the one-argument overload, and a @Preview.
+  for (const src of [
+    "CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3F)) {\n  content()\n}\n",
+    "val d = Density(LocalDensity.current.density)\n",
+    "@Preview(fontScale = 1F)\n@Composable\nfun PreviewOnly() {}\n",
+  ]) assert.deepStrictEqual(lines(src), [], src);
+});
+
 test("fixed-text-size reads a positional Density(..., 1f) fontScale (issue #750)", () => {
   const lines = (src) => scanSource(src, "AppTheme.kt", { kind: "mobile" }).filter((f) => f.rule === "fixed-text-size").map((f) => f.line);
   for (const [src, line] of [
