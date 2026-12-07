@@ -4599,7 +4599,7 @@ const rules = [
     id: "decorative-blob",
     family: "looks-generated",
     severity: "minor",
-    stacks: ["js", "web", "css", "dart"],
+    stacks: ["js", "web", "css", "dart", "swift"],
     message: "Blurred colored blob behind a hero, the old default decoration.",
     fix: "Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product.",
     find({ code, stack }) {
@@ -4640,6 +4640,27 @@ const rules = [
           const colors = [...hexColors(bg[1], "css"), ...cssFunctionColors(bg[1])];
           if (!colors.some(isSaturated) && !SLOP_COLOR_NAME.test(bg[1])) continue;
           hits.push(sheet.offset + m.index + m[0].length - m[0].trimStart().length);
+        }
+      }
+      // SwiftUI (#982): the same blob is a Circle()/Ellipse() whose modifier
+      // chain carries a colored .fill(...) and a .blur(radius: 40+). "Colored"
+      // reads like glow-shadow: isGlowValue, so Color.purple.opacity(0.4) counts
+      // and gray/white/black do not. A status dot has no blur and stays quiet.
+      if (stack === "swift") {
+        const blobBudget = { spent: 0 };
+        for (const m of matches(/\b(?:Circle|Ellipse)\(\)/g, code)) {
+          if (blobBudget.spent > SCAN_BUDGET) break;
+          blobBudget.spent += 400;
+          const chain = code.slice(m.index, m.index + 400);
+          const fill = /\.fill\s*\(/.exec(chain);
+          if (!fill) continue;
+          const fillOpen = m.index + fill.index + fill[0].length - 1;
+          const fillClose = closeIndex(code, fillOpen);
+          if (fillClose === -1) continue;
+          if (!isGlowValue(code.slice(fillOpen + 1, fillClose), "swift")) continue;
+          const blur = /\.blur\s*\(\s*radius:\s*(\d+(?:\.\d+)?)\s*\)/.exec(chain);
+          if (!blur || +blur[1] < 40) continue;
+          hits.push(m.index);
         }
       }
       // Flutter (#984): the same blob is an ImageFiltered with a 40+ sigma blur

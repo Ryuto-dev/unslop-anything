@@ -10335,6 +10335,31 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("decorative-blob flags a blurred colored SwiftUI Circle (issue #982)", () => {
+  const blobLines = (src) =>
+    scanSource(src, "Hero.swift").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  // The issue's repro: colored fill + 80-radius blur in the modifier chain.
+  const repro = [
+    "import SwiftUI",
+    "",
+    "struct Hero: View {",
+    "  var body: some View {",
+    "    ZStack {",
+    "      Circle().fill(Color.purple.opacity(0.4)).frame(width: 300, height: 300).blur(radius: 80).offset(x: -80, y: -80)",
+    "      Text(\"Plan your week\")",
+    "    }",
+    "  }",
+    "}",
+  ].join("\n");
+  assert.deepStrictEqual(blobLines(repro), [6]);
+  // Quiet: gray/white fill, a small blur, a status dot (no blur), and a blurred image.
+  assert.deepStrictEqual(blobLines("Circle().fill(Color.gray.opacity(0.3)).frame(width: 300, height: 300).blur(radius: 80)\n"), []);
+  assert.deepStrictEqual(blobLines("Circle().fill(Color.white).frame(width: 300, height: 300).blur(radius: 80)\n"), []);
+  assert.deepStrictEqual(blobLines("Circle().fill(Color.purple).frame(width: 40, height: 40).blur(radius: 4)\n"), []);
+  assert.deepStrictEqual(blobLines("Circle().fill(.green).frame(width: 8, height: 8)\n"), []);
+  assert.deepStrictEqual(blobLines("Image(\"hero\").resizable().frame(width: 300, height: 300).blur(radius: 80)\n"), []);
+});
+
 test("decorative-blob flags a Flutter ImageFiltered blur around a colored circle (issue #984)", () => {
   const blobLines = (src) =>
     scanSource(src, "hero.dart").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
