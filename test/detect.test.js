@@ -10335,6 +10335,18 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("transition-all reports the Tailwind arbitrary transition-[all] class (issue #978)", () => {
+  const hits = (src) => scanSource(src, "A.tsx").filter((f) => f.rule === "transition-all").length;
+  // The named class and the arbitrary list that holds `all` are the same paint.
+  assert.equal(hits('export const A = () => <button className="transition-all duration-300">Save address</button>;\n'), 1);
+  assert.equal(hits('export const B = () => <button className="transition-[all] duration-300">Save address</button>;\n'), 1);
+  assert.equal(hits('export const C = () => <button className="transition-[color,all] duration-300">Save</button>;\n'), 1);
+  // Quiet: a named-property list and Tailwind's default `transition`.
+  assert.equal(hits('export const D = () => <button className="transition-[opacity,transform] duration-300">Save</button>;\n'), 0);
+  assert.equal(hits('export const E = () => <button className="transition-[background-color]">Save</button>;\n'), 0);
+  assert.equal(hits('export const F = () => <button className="transition duration-300">Save</button>;\n'), 0);
+});
+
 test("decorative-blob flags a blurred colored Compose circle (issue #983)", () => {
   const blobLines = (src) =>
     scanSource(src, "Hero.kt").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
