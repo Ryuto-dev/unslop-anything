@@ -9648,6 +9648,25 @@ test("ignorePaths reads *, ? and ** inside whole path segments (issue #418)", ()
   }
 });
 
+test("unvirtualized-list catches a shrinkWrap builder inside a Flutter scroll view (issue #976)", () => {
+  const lines = (src) => scanSource(src, "feed.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const builder = (extra) => `ListView.builder(\n  ${extra}\n  itemCount: items.length,\n  itemBuilder: (c, i) => ListTile(title: Text(items[i])),\n)`;
+  // The issue's repro: shrinkWrap + NeverScrollableScrollPhysics inside a
+  // vertical SingleChildScrollView builds every row up front.
+  const inScroll = `SingleChildScrollView(\n  child: Column(children: [\n    const Text('Feed'),\n    ${builder("shrinkWrap: true,\n    physics: const NeverScrollableScrollPhysics(),")},\n  ]),\n)`;
+  assert.deepStrictEqual(lines(inScroll), [1]);
+  // ListView(children:) as the outer container is the same cost.
+  const inList = `ListView(children: [\n  ${builder("shrinkWrap: true")},\n])\n`;
+  assert.deepStrictEqual(lines(inList), [1]);
+  // Quiet: no shrinkWrap, shrinkWrap: false, a horizontal builder, a builder
+  // not inside a scroll view, and a horizontal outer scroller.
+  assert.deepStrictEqual(lines(`SingleChildScrollView(child: Column(children: [${builder("physics: const NeverScrollableScrollPhysics()")}]))\n`), []);
+  assert.deepStrictEqual(lines(`SingleChildScrollView(child: Column(children: [${builder("shrinkWrap: false")}]))\n`), []);
+  assert.deepStrictEqual(lines(`SingleChildScrollView(child: Column(children: [${builder("shrinkWrap: true, scrollDirection: Axis.horizontal")}]))\n`), []);
+  assert.deepStrictEqual(lines(`Column(children: [${builder("shrinkWrap: true")}])\n`), []);
+  assert.deepStrictEqual(lines(`SingleChildScrollView(\n  scrollDirection: Axis.horizontal,\n  child: Column(children: [${builder("shrinkWrap: true")}]),\n)\n`), []);
+});
+
 test("unvirtualized-list catches List.generate in a Flutter scroll view (issue #470)", () => {
   const lines = (src) => scanSource(src, "list.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   assert.deepStrictEqual(lines("SingleChildScrollView(child: Column(children: List.generate(items.length, (i) => ItemRow(items[i]))))"), [1]);

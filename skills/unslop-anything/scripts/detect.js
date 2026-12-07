@@ -3777,6 +3777,21 @@ const rules = [
             if (eagerCustomScrollSliver(body)) hits.push(m.index);
             continue;
           }
+          // A lazy .builder/.separated list is lazy on its own, but inside a
+          // vertical scroll container with shrinkWrap: true it lays out at its
+          // full height and builds every row up front — the same cost as a
+          // .map (issue #976). The horizontal case is already blanked above.
+          const lazyBuilder = /\b(?:ListView\.(?:builder|separated)|GridView\.builder)\s*\(/g;
+          for (const b of matches(lazyBuilder, body)) {
+            const bOpen = b.index + b[0].length - 1;
+            const bClose = closeOf(body, bOpen);
+            if (bClose === -1) continue;
+            const bArgs = body.slice(bOpen, bClose);
+            if (!/shrinkWrap\s*:\s*true/.test(bArgs)) continue;
+            if (hasHorizontalArg(bArgs)) continue;
+            hits.push(m.index);
+            break;
+          }
           if (/children:/.test(body) && eagerDartChildren(body)) hits.push(m.index);
         }
       }
