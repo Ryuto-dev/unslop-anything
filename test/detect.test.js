@@ -2344,6 +2344,15 @@ test("welcome-back fires with or without '!'", () => {
   assert.deepStrictEqual(scanSource(bare, "a.tsx").map((f) => f.rule), ["welcome-back"]);
   assert.deepStrictEqual(scanSource("<Text>Welcome back!</Text>\n", "a.tsx").map((f) => f.rule), ["welcome-back"]);
   assert.deepStrictEqual(scanSource("<Text>Welcome back, Sarah</Text>\n", "a.tsx").map((f) => f.rule), ["welcome-back"]);
+  // A greeting shown as a docs sample inside <code> or <pre> greets no one (#981);
+  // the real heading on the same page still reports.
+  assert.deepStrictEqual(
+    scanSource(
+      "<p>The greeting rule reports copy like this:</p>\n<pre><code>{`<h1>Welcome back, {user.name}!</h1>`}</code></pre>\n<code>Welcome back, Sarah!</code>\n<h1>Welcome back, {user.name}!</h1>\n",
+      "Docs.tsx",
+    ).map((f) => f.line),
+    [4],
+  );
   // Prose that only contains the words stays quiet.
   assert.deepStrictEqual(scanSource("<p>Welcome back to the team page</p>\n", "a.tsx"), []);
   // A sentence after the comma is prose, not a name.

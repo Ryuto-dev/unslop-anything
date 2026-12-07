@@ -5761,6 +5761,20 @@ const rules = [
       // A name wrapped in one inline element ("Welcome back, <strong>{name}</strong>",
       // "<b>{{ name }}</b>", #828) is allowed right after the comma.
       const hits = [];
+      // A greeting shown as a docs example inside <code> or <pre> greets no one
+      // (#981): the copy is a sample on the page, not the page's own heading.
+      const codeRanges = [];
+      const codeTagBudget = { spent: 0 };
+      for (const tag of matches(/<(code|pre)(?=[\s/>])/giu, code)) {
+        if (codeTagBudget.spent > SCAN_BUDGET) break;
+        const openEnd = walkTag(code, tag.index + tag[0].length);
+        if (openEnd === -1 || code[openEnd - 1] === "/") continue;
+        const close = code.slice(openEnd).search(new RegExp(`</${tag[1]}\\s*>`, "iu"));
+        if (close === -1) continue;
+        const rangeEnd = openEnd + close;
+        codeRanges.push([tag.index, rangeEnd]);
+        codeTagBudget.spent += rangeEnd - tag.index;
+      }
       const prefixPattern = /\b(?:welcome back|welcome|good (?:morning|afternoon|evening)|good \$\{\w+\}|hello|hi|hey)\s*,\s*$/iu;
       const wrappedEndBoundary = /^(?:\s*[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]+)?\s*(?:[!?.]|["'`}]|<|$)/iu;
       let greetingCode;
@@ -5811,6 +5825,9 @@ const rules = [
         if (m[0].includes("<%-") && !/\.ejs$/i.test(file)) continue;
         // A greeting inside a log call is not shown to a returning user (#474).
         if (insideLogCall(code, m.index, stack)) continue;
+        // A greeting inside a docs code sample (<code>/<pre>) is shown as an
+        // example, not to a returning user (#981).
+        if (codeRanges.some(([start, end]) => m.index >= start && m.index < end)) continue;
         hits.push(m.index);
       }
       return hits;
