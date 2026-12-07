@@ -1525,6 +1525,23 @@ test("vague-button flags repeated vague SwiftUI Button labels (issue #985)", () 
   assert.deepStrictEqual(lines('Button("Learn more") { a() }\nButton("Learn more") { b() }\n', "Screen.kt"), []);
 });
 
+test("vague-button flags repeated vague Compose TextButton labels (issue #986)", () => {
+  const lines = (src, file = "Plans.kt") => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  // The issue's repro: two TextButton(onClick = ...) { Text("Learn more") } in
+  // one screen flag both; the label sits in the trailing lambda.
+  const repro = '@Composable\nfun Plans() {\n  Column {\n    TextButton(onClick = { openBilling() }) { Text("Learn more") }\n    TextButton(onClick = { openTeams() }) { Text("Learn more") }\n  }\n}\n';
+  assert.deepStrictEqual(lines(repro), [4, 5]);
+  // Family counting crosses the Compose button kinds: one "Learn more" plus
+  // one "Details" flags both.
+  assert.deepStrictEqual(lines('Button(onClick = { a() }) { Text("Learn more") }\nOutlinedButton(onClick = { b() }) { Text("Details") }\n'), [1, 2]);
+  // One occurrence on its own is fine.
+  assert.deepStrictEqual(lines('TextButton(onClick = { a() }) { Text("Learn more") }\n'), []);
+  // A variable or a resource id is not a literal vague row.
+  assert.deepStrictEqual(lines('TextButton(onClick = { a() }) { Text(label) }\nTextButton(onClick = { b() }) { Text(stringResource(R.string.x)) }\n'), []);
+  // The branch reads Kotlin files only; other stacks stay quiet.
+  assert.deepStrictEqual(lines('TextButton(onClick = { a() }) { Text("Learn more") }\nTextButton(onClick = { b() }) { Text("Learn more") }\n', "Screen.cs"), []);
+});
+
 test("transition-all stops at the quote that ends a CSS-in-JS value", () => {
   // `all` in a later property of a style object is not part of the transition.
   const pointerEvents = 'const s = { transition: "opacity .2s", pointerEvents: "all" };\n';

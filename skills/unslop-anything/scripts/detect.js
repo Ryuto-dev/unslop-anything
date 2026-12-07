@@ -6146,6 +6146,34 @@ const rules = [
           vagueLabels.push(m.index);
         }
       }
+      // Repeated vague Compose button labels (#986): a TextButton/Button/
+      // OutlinedButton/ElevatedButton/FilledTonalButton whose label is a whole
+      // vague Text("...") string joins the same per-file family. The label
+      // usually sits in the trailing lambda after the argument parens
+      // (`TextButton(onClick = ...) { Text("Learn more") }`), so both the call
+      // and its trailing lambda are read; only a string literal counts, so
+      // Text(label) or a resource id stays quiet.
+      if (/\.kt$/i.test(file)) {
+        const composeBudget = { spent: 0 };
+        for (const m of matches(/\b(?:TextButton|Button|OutlinedButton|ElevatedButton|FilledTonalButton)\s*\(/g, code)) {
+          if (composeBudget.spent > SCAN_BUDGET) break;
+          const open = m.index + m[0].length - 1;
+          const close = closeIndex(code, open);
+          if (close === -1) continue;
+          composeBudget.spent += close - open;
+          // The trailing lambda follows the argument list: `}) { Text(...) }`.
+          const lambdaOpen = /^\s*\{/.exec(code.slice(close + 1, close + 80));
+          if (!lambdaOpen) continue;
+          const brace = close + 1 + lambdaOpen[0].length - 1;
+          const braceClose = closeIndex(code, brace);
+          if (braceClose === -1) continue;
+          composeBudget.spent += braceClose - brace;
+          const body = code.slice(brace, braceClose);
+          for (const label of matches(/\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)/g, body)) {
+            vagueLabels.push(brace + label.index);
+          }
+        }
+      }
       if (vagueLabels.length >= 2) hits.push(...vagueLabels);
       return hits;
     },
