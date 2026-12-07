@@ -2392,6 +2392,18 @@ function glowLayers(list, stack) {
 
 function isGlowValue(value, stack) {
   if (!value) return false;
+  // The alpha argument of withOpacity/withValues/withAlpha is not part of the
+  // color: a variable named after the shadow (`Colors.purple.withOpacity
+  // (shadowOpacity)`) would otherwise trip the neutral-name check below and
+  // quiet a purple glow (issue #977). The call names stay; only their
+  // arguments are blanked.
+  for (const adjust of matches(/\b(?:withOpacity|withValues|withAlpha)\s*\(/g, value)) {
+    const open = adjust.index + adjust[0].length - 1;
+    const close = closeIndex(value, open);
+    if (close === -1) continue;
+    const args = value.slice(open + 1, close).split("").map(() => " ").join("");
+    value = value.slice(0, open + 1) + args + value.slice(close);
+  }
   if (/black|gray|grey|shadow|\.primary\b|label|0x[0-9a-f]{2}000000|#000(?:000)?(?:[0-9a-f]{2})?\b|#000[0-9a-f]\b|rgba?\([\s_]*0(?:[\s_]*,[\s_]*|[\s_]+)0(?:[\s_]*,[\s_]*|[\s_]+)0/i.test(value)) return false;
   const named = /(?:\.|Colors\.|Color\.|\b)(?:system)?(?:(?:purple|deepPurple|indigo|violet|pink|magenta|fuchsia|lightBlue|blue|cyan|teal|mint|sky)(?:Accent)?|accentColor|accent)\b/i.test(value.replace(/\b(?:red|green|blue|alpha)\s*[:=]/g, ""));
   const hex = hexColors(value, stack).some(isSaturated);

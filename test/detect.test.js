@@ -7468,6 +7468,24 @@ test("glow-shadow flags Flutter text Shadow(color: ...), not neutral ones (issue
   assert.deepStrictEqual(glowLines("const s = BoxShadow(color: Colors.black54, blurRadius: 4);\n"), []);
 });
 
+test("glow-shadow reads the color, not the alpha argument, of withOpacity/withValues/withAlpha (issue #977)", () => {
+  const glowLines = (src) => scanSource(src, "lib/glow.dart", { kind: "mobile" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  const shadowOpacity = "final double shadowOpacity = 0.6;\n";
+  // The issue's repro: an alpha held in a variable named after the shadow no
+  // longer reads as the neutral word "shadow".
+  const glow = `${shadowOpacity}BoxShadow(color: Colors.purple.withOpacity(shadowOpacity), blurRadius: 24)\n`;
+  assert.deepStrictEqual(glowLines(glow), [2]);
+  assert.deepStrictEqual(glowLines(`${shadowOpacity}BoxShadow(color: Colors.purple.withValues(alpha: shadowAlpha), blurRadius: 24)\n`), [2]);
+  assert.deepStrictEqual(glowLines(`${shadowOpacity}BoxShadow(color: Colors.purple.withAlpha(shadowAlpha), blurRadius: 24)\n`), [2]);
+  // The literal-alpha twin already reported and still does.
+  assert.deepStrictEqual(glowLines("BoxShadow(color: Colors.purple.withOpacity(0.6), blurRadius: 24)\n"), [1]);
+  // Quiet: a neutral base color stays neutral whatever the alpha argument says.
+  assert.deepStrictEqual(glowLines(`${shadowOpacity}BoxShadow(color: Colors.black.withOpacity(shadowOpacity), blurRadius: 24)\n`), []);
+  assert.deepStrictEqual(glowLines(`${shadowOpacity}BoxShadow(color: Colors.grey.withOpacity(shadowOpacity), blurRadius: 24)\n`), []);
+  assert.deepStrictEqual(glowLines("BoxShadow(color: Theme.of(context).shadowColor, blurRadius: 24)\n"), []);
+  assert.deepStrictEqual(glowLines("BoxShadow(color: Theme.of(context).shadowColor.withOpacity(0.2), blurRadius: 24)\n"), []);
+});
+
 test("glow-shadow catches Flutter accent colors and lightBlue swatches (issue #835)", () => {
   const glowLines = (src) => scanSource(src, "lib/pro_card.dart", { kind: "mobile" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
   for (const src of [
