@@ -10318,6 +10318,40 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("decorative-blob flags a Flutter ImageFiltered blur around a colored circle (issue #984)", () => {
+  const blobLines = (src) =>
+    scanSource(src, "hero.dart").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  // The issue's repro: 80 sigma around a colored circle in a Stack.
+  const repro = [
+    "import 'dart:ui';",
+    "import 'package:flutter/material.dart';",
+    "",
+    "class Header extends StatelessWidget {",
+    "  @override",
+    "  Widget build(BuildContext context) {",
+    "    return Stack(children: [",
+    "      Positioned(",
+    "        top: -80,",
+    "        left: -80,",
+    "        child: ImageFiltered(",
+    "          imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),",
+    "          child: Container(width: 320, height: 320, decoration: BoxDecoration(color: Colors.purple.withOpacity(0.4), shape: BoxShape.circle)),",
+    "        ),",
+    "      ),",
+    "      const Text('Plan your week'),",
+    "    ]);",
+    "  }",
+    "}",
+  ].join("\n");
+  assert.deepStrictEqual(blobLines(repro), [11]);
+  // Quiet: grey or white circle, a small blur, a photo child, and glass.
+  assert.deepStrictEqual(blobLines("ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80), child: Container(color: Colors.grey, shape: BoxShape.circle))\n"), []);
+  assert.deepStrictEqual(blobLines("ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80), child: Container(color: Colors.white, shape: BoxShape.circle))\n"), []);
+  assert.deepStrictEqual(blobLines("ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4), child: Container(color: Colors.purple, shape: BoxShape.circle))\n"), []);
+  assert.deepStrictEqual(blobLines("ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80), child: Image.asset('assets/hero.png'))\n"), []);
+  assert.deepStrictEqual(blobLines("BackdropFilter(filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80), child: const Text('glass'))\n"), []);
+});
+
 test("decorative-blob flags blurred colored blobs and stays quiet otherwise (issue #393)", () => {
   const blobLines = (src) =>
     scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);

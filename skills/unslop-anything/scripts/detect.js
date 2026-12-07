@@ -4599,7 +4599,7 @@ const rules = [
     id: "decorative-blob",
     family: "looks-generated",
     severity: "minor",
-    stacks: ["js", "web", "css"],
+    stacks: ["js", "web", "css", "dart"],
     message: "Blurred colored blob behind a hero, the old default decoration.",
     fix: "Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product.",
     find({ code, stack }) {
@@ -4640,6 +4640,41 @@ const rules = [
           const colors = [...hexColors(bg[1], "css"), ...cssFunctionColors(bg[1])];
           if (!colors.some(isSaturated) && !SLOP_COLOR_NAME.test(bg[1])) continue;
           hits.push(sheet.offset + m.index + m[0].length - m[0].trimStart().length);
+        }
+      }
+      // Flutter (#984): the same blob is an ImageFiltered with a 40+ sigma blur
+      // around a colored circle Container, placed in a Stack. BackdropFilter is
+      // glass (glass-everywhere reads it) and stays quiet here.
+      if (stack === "dart") {
+        const dart = maskStrings(code, "dart");
+        const blurBudget = { spent: 0 };
+        for (const m of matches(/\bImageFiltered\s*\(/, dart)) {
+          if (blurBudget.spent > SCAN_BUDGET) break;
+          const open = m.index + m[0].length - 1;
+          const close = closeIndex(dart, open);
+          blurBudget.spent += (close === -1 ? dart.length : close) - open;
+          if (close === -1) continue;
+          const body = dart.slice(open, close);
+          const blur = /imageFilter\s*:\s*ImageFilter\.blur\s*\(([^)]*)\)/.exec(body);
+          if (!blur) continue;
+          const sigmas = [...blur[1].matchAll(/sigma[XY]\s*:\s*(\d+(?:\.\d+)?)/g)].map((s) => +s[1]);
+          if (!sigmas.length || Math.max(...sigmas) < 40) continue;
+          // The child paints the blob: a BoxDecoration with a color and
+          // BoxShape.circle. "Colored" reads like glow-shadow: isGlowValue,
+          // so Colors.purple.withOpacity(0.4) counts and grey or white does not.
+          for (const d of matches(/BoxDecoration\s*\(/g, body)) {
+            const dOpen = d.index + d[0].length - 1;
+            const dClose = closeIndex(body, dOpen);
+            if (dClose === -1) continue;
+            const args = body.slice(dOpen + 1, dClose);
+            const colorArg = /(?:^|[,\s])color\s*:\s*/y;
+            colorArg.lastIndex = 0;
+            const color = namedCallArgument(args, 0, args.length, colorArg).trim();
+            if (!color || !isGlowValue(color, "dart")) continue;
+            if (!/shape\s*:\s*BoxShape\.circle/.test(args)) continue;
+            hits.push(m.index);
+            break;
+          }
         }
       }
       return hits;
