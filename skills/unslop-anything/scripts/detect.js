@@ -5840,7 +5840,7 @@ const rules = [
     stacks: null,
     message: "Button label that does not say what happens.",
     fix: "Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\".",
-    find({ code }) {
+    find({ code, file }) {
       // headerLabel.text = "Submit" and Compose's Text(text = "Submit") are plain
       // text, so an assignment counts only on a button (issue #619).
       // A UIKit label set through a UIButton.Configuration counts too: the button's
@@ -6100,6 +6100,16 @@ const rules = [
           if (hiddenFrom >= labelEnd) continue;
         }
         vagueLabels.push(m.index);
+      }
+      // Repeated vague SwiftUI button labels (#985): a screen with two
+      // Button("Learn more") is the same row of identical labels as the link
+      // row above, so the occurrences join the same per-file family. Only a
+      // whole vague string literal counts, so a variable or a localization
+      // call stays quiet, and the branch reads Swift files only.
+      if (/\.swift$/i.test(file)) {
+        for (const m of matches(/\bButton\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*(?:,|\))/g, code)) {
+          vagueLabels.push(m.index);
+        }
       }
       if (vagueLabels.length >= 2) hits.push(...vagueLabels);
       return hits;

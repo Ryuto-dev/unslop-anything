@@ -1510,6 +1510,21 @@ test("vague-button flags repeated vague link labels, counted per family (issue #
   assert.deepStrictEqual(lines('<a href="/a">Learn more<span className="sr-only"> about sync</span></a>\n<a href="/b">Read more</a>\n'), []);
 });
 
+test("vague-button flags repeated vague SwiftUI Button labels (issue #985)", () => {
+  const lines = (src, file = "SettingsView.swift") => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  // The issue's repro: two Button("Learn more") in one screen flag both.
+  const repro = 'struct SettingsView: View {\n  var body: some View {\n    Section("Account") {\n      Button("Learn more") { openDocs() }\n    }\n    Section("Billing") {\n      Button("Learn more") { openBilling() }\n    }\n  }\n}\n';
+  assert.deepStrictEqual(lines(repro), [4, 7]);
+  // Family counting crosses label kinds: one "Learn more" plus one "Details".
+  assert.deepStrictEqual(lines('Button("Learn more") { a() }\nButton("Details") { b() }\n'), [1, 2]);
+  // One occurrence on its own is fine.
+  assert.deepStrictEqual(lines('Button("Learn more") { openDocs() }\n'), []);
+  // A variable or a localization call is not a literal vague row.
+  assert.deepStrictEqual(lines('Button(label) { a() }\nButton("Learn more".localized) { b() }\n'), []);
+  // The branch reads Swift files only; other stacks stay quiet.
+  assert.deepStrictEqual(lines('Button("Learn more") { a() }\nButton("Learn more") { b() }\n', "Screen.kt"), []);
+});
+
 test("transition-all stops at the quote that ends a CSS-in-JS value", () => {
   // `all` in a later property of a style object is not part of the transition.
   const pointerEvents = 'const s = { transition: "opacity .2s", pointerEvents: "all" };\n';
