@@ -10335,6 +10335,30 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("decorative-blob flags a blurred colored Compose circle (issue #983)", () => {
+  const blobLines = (src) =>
+    scanSource(src, "Hero.kt").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  // The issue's repro: 80dp blur + a colored CircleShape background.
+  const repro = [
+    "@Composable",
+    "fun Hero() {",
+    "  Box {",
+    "    Box(Modifier.size(320.dp).offset((-80).dp, (-80).dp).blur(80.dp).background(Color(0xFF8B5CF6).copy(alpha = 0.4f), CircleShape))",
+    "    Text(\"Plan your week\")",
+    "  }",
+    "}",
+  ].join("\n");
+  assert.deepStrictEqual(blobLines(repro), [4]);
+  // clip(CircleShape) with a colored background is the same paint.
+  assert.deepStrictEqual(blobLines("Box(Modifier.size(320.dp).blur(80.dp).clip(CircleShape).background(Color(0xFF8B5CF6)))\n"), [1]);
+  // Quiet: gray/white circle, a small blur, no blur, and a blurred image with no CircleShape.
+  assert.deepStrictEqual(blobLines("Box(Modifier.size(320.dp).blur(80.dp).background(Color.Gray, CircleShape))\n"), []);
+  assert.deepStrictEqual(blobLines("Box(Modifier.size(320.dp).blur(80.dp).background(Color.White, CircleShape))\n"), []);
+  assert.deepStrictEqual(blobLines("Box(Modifier.size(40.dp).blur(4.dp).background(Color(0xFF8B5CF6), CircleShape))\n"), []);
+  assert.deepStrictEqual(blobLines("Box(Modifier.size(320.dp).background(Color(0xFF8B5CF6), CircleShape))\n"), []);
+  assert.deepStrictEqual(blobLines("Image(painterResource(\"hero.png\"), null, Modifier.size(320.dp).blur(80.dp))\n"), []);
+});
+
 test("decorative-blob flags a blurred colored SwiftUI Circle (issue #982)", () => {
   const blobLines = (src) =>
     scanSource(src, "Hero.swift").filter((f) => f.rule === "decorative-blob").map((f) => f.line);

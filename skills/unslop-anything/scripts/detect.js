@@ -4599,7 +4599,7 @@ const rules = [
     id: "decorative-blob",
     family: "looks-generated",
     severity: "minor",
-    stacks: ["js", "web", "css", "dart", "swift"],
+    stacks: ["js", "web", "css", "dart", "swift", "kotlin"],
     message: "Blurred colored blob behind a hero, the old default decoration.",
     fix: "Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product.",
     find({ code, stack }) {
@@ -4640,6 +4640,32 @@ const rules = [
           const colors = [...hexColors(bg[1], "css"), ...cssFunctionColors(bg[1])];
           if (!colors.some(isSaturated) && !SLOP_COLOR_NAME.test(bg[1])) continue;
           hits.push(sheet.offset + m.index + m[0].length - m[0].trimStart().length);
+        }
+      }
+      // Compose (#983): the same blob is a Modifier chain with a large
+      // .blur(N.dp) and a colored circle — .background(color, CircleShape), or
+      // .clip(CircleShape) with a .background(color). "Colored" reads like
+      // glow-shadow: isGlowValue, so Color(0xFF8B5CF6).copy(alpha = 0.4f) counts
+      // and Color.Gray / Color.White do not.
+      if (stack === "kotlin") {
+        const composeBudget = { spent: 0 };
+        for (const m of matches(/\bModifier\b[^()\n]{0,80}\(/g, code)) {
+          if (composeBudget.spent > SCAN_BUDGET) break;
+          composeBudget.spent += 400;
+          // Cut at the first newline so one Box's window cannot borrow a
+          // saturated color from the next statement in the same composable.
+          const chain = code.slice(m.index, m.index + 400).split("\n")[0];
+          const blur = /\.blur\s*\(\s*(\d+(?:\.\d+)?)\.dp\s*\)/.exec(chain);
+          if (!blur || +blur[1] < 40) continue;
+          const circleBg = /\.background\s*\(/.test(chain) && /CircleShape/.test(chain);
+          const clipBg = /\.clip\s*\(\s*CircleShape\s*\)/.test(chain) && /\.background\s*\(/.test(chain);
+          if (!circleBg && !clipBg) continue;
+          // The color argument(s): every .background(color[, shape]) call in the
+          // chain; one saturated color is enough to paint the blob.
+          const colored = [...chain.matchAll(/\.background\s*\(([^)\n]*(?:\([^)]*\))?[^)\n]*)\)/g)]
+            .some((bg) => isGlowValue(bg[1].split(",")[0].trim(), "kotlin"));
+          if (!colored) continue;
+          hits.push(m.index);
         }
       }
       // SwiftUI (#982): the same blob is a Circle()/Ellipse() whose modifier
