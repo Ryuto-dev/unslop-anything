@@ -4005,8 +4005,14 @@ const rules = [
           popScope.lastIndex = open + 1;
           const args = [...expressionItems(dartCode, open + 1, closeOf(dartCode, open) - 1)].map((a) => a.trim());
           const canPopFalse = args.some((a) => /^canPop\s*:\s*false$/.test(a));
-          const hasCallback = args.some((a) => /^onPopInvoked(?:WithResult)?\s*:/.test(a));
-          if (canPopFalse && !hasCallback) hits.push(m.index);
+          // An empty callback body blocks Back exactly like no callback at
+          // all: (didPop, result) {} never calls the router (#791, #1040).
+          const hasRealCallback = args.some((a) => {
+            if (!/^onPopInvoked(?:WithResult)?\s*:/.test(a)) return false;
+            const body = a.slice(a.indexOf(":") + 1).trim();
+            return !/^\(\s*[^)]*\)\s*\{\s*\}$/.test(body) && body !== "{}";
+          });
+          if (canPopFalse && !hasRealCallback) hits.push(m.index);
         }
         hits.sort((a, b) => a - b);
       }
