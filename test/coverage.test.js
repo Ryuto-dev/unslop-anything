@@ -956,9 +956,10 @@ test("the text report of a clean scan and the machine-readable outputs keep thei
   withTree({ "A.ts": "const a = 1;\n", "B.ts": OOPS }, (root) => {
     const clean = run([path.join(root, "A.ts"), "--platform", "universal"]);
     assert.strictEqual(clean.code, 0);
-    assert.strictEqual(clean.out.split("\n")[0], "Dr. Unslopovich found nothing in 1 files. Suspicious, but fine.");
+    assert.strictEqual(clean.out.split("\n")[0], "Dr. Unslopovich found nothing in 1 file. Suspicious, but fine.");
     assert.ok(clean.out.includes("Static checks only."));
     const dirty = run([path.join(root, "B.ts"), "--platform", "universal"], { cwd: root });
+    assert.strictEqual(dirty.out.split("\n")[0], `1 finding in 1 of 1 file (1 ${rules.find((r) => r.id === "oops-error").severity})`);
     const rule = rules.find((r) => r.id === "oops-error");
     assert.ok(dirty.out.split("\n").includes(`B.ts:1  ${rule.severity.padEnd(10)}  ${rule.id.padEnd(18)}  ${rule.message}`), dirty.out);
     assert.ok(run([root, "--json", "--platform", "universal"]).out.startsWith('{\n  "version"'));

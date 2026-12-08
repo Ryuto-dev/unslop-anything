@@ -6951,12 +6951,16 @@ function formatText(result) {
   if (findings.length === 0) {
     out.push(filesScanned === 0 && result.message
       ? result.message
-      : `Dr. Unslopovich found nothing in ${filesScanned} files. Suspicious, but fine.`);
+      : `Dr. Unslopovich found nothing in ${filesScanned} ${filesScanned === 1 ? "file" : "files"}. Suspicious, but fine.`);
   } else {
     const count = (s) => findings.filter((f) => f.severity === s).length;
     const files = new Set(findings.map((f) => f.file)).size;
     const parts = ["critical", "noticeable", "minor"].filter((s) => count(s)).map((s) => `${count(s)} ${s}`);
-    out.push(`${findings.length} findings in ${files} of ${filesScanned} files (${parts.join(", ")})`);
+    out.push(
+      `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`
+      + ` in ${files} of ${filesScanned} ${filesScanned === 1 ? "file" : "files"}`
+      + ` (${parts.join(", ")})`
+    );
     const sorted = findings.slice().sort((a, b) => byCode(a.file, b.file) || a.line - b.line);
     const longestLine = new Map();
     for (const f of sorted) longestLine.set(f.file, Math.max(longestLine.get(f.file) || 0, String(f.line).length));
