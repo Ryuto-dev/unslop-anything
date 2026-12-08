@@ -6909,7 +6909,15 @@ function scan(targets, opts = {}) {
         counted.add(rel);
         filesScanned++;
       }
-      const kind = opts.platform || projectKind(path.dirname(file), kindCache);
+      let kind = opts.platform || projectKind(path.dirname(file), kindCache);
+      // A native file is never part of the website that a nearby
+      // package.json describes: a repo with a Next.js site at the root and
+      // the mobile apps checked in beside it must not read its Swift,
+      // Kotlin, Dart or Android XML files as web and silence the
+      // phone-only rules there. Flutter and Android projects do not
+      // describe themselves in package.json at all (#1039).
+      const nativeStacks = new Set(["swift", "kotlin", "dart", "xml"]);
+      if (!opts.platform && kind === "web" && nativeStacks.has(stackForFile(file))) kind = "unknown";
       for (const finding of scanSource(text, rel, { ignoreRules, kind })) {
         const key = JSON.stringify([finding.file, finding.rule, finding.line, finding.message]);
         if (reported.has(key)) continue;
