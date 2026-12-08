@@ -92,6 +92,22 @@ test("placeholder-content flags stock faces, placeholder images and placeholder 
   assert.deepStrictEqual(linesFor("placeholder-content", "<p>Revenue $123,4567</p>\n", "a.html"), []);
 });
 
+test("placeholder-content leaves a name inside a bound placeholder quiet (#1030)", () => {
+  // Vue and Angular quote the value twice: the attribute quote and the string
+  // quote inside it. The hint stays quiet like the plain attribute.
+  for (const [file, src] of [
+    ["SignupForm.vue", "<template>\n  <input :placeholder=\"'John Doe'\" aria-label=\"Name\" />\n</template>\n"],
+    ["SignupForm.vue", "<template>\n  <input v-bind:placeholder=\"'John Doe'\" aria-label=\"Name\" />\n</template>\n"],
+    ["signup.component.html", "<input [placeholder]=\"'Jane Doe'\" aria-label=\"Name\" />\n"],
+    ["signup.component.html", "<input [attr.placeholder]=\"'Jane Doe'\" aria-label=\"Name\" />\n"],
+  ]) assert.deepStrictEqual(linesFor("placeholder-content", src, file), [], file);
+  // The same name in page text still reports.
+  assert.deepStrictEqual(
+    linesFor("placeholder-content", "<template>\n  <p>Signed in as John Doe</p>\n</template>\n", "SignupForm.vue"),
+    [2],
+  );
+});
+
 test("hidden-at-rest reads AOS's two-class pair", () => {
   const rulesFor = (src) => scanSource(src, "a.css", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor(".aos-init { opacity: 0; }\n.aos-animate { opacity: 1; }\n"), ["hidden-at-rest"]);
