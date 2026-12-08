@@ -61,6 +61,22 @@ test("template-punctuation flags meta joined by middle dots and arrows glued to 
   assert.deepStrictEqual(linesFor("template-punctuation", '<input type="password" value="••••">\n', "a.html"), []);
 });
 
+test("template-punctuation reads an arrow in its own span at the end of a label (#1027)", () => {
+  // Templates wrap the arrow in its own span so screen readers skip it.
+  for (const src of [
+    '<a href="/docs">Read the docs <span aria-hidden="true">→</span></a>\n',
+    '<a href="#" className="text-sm font-semibold">Learn more <span aria-hidden="true">&rarr;</span></a>\n',
+    '<button type="button">Continue <span aria-hidden="true">→</span></button>\n',
+    '<Link to="/guide">Open the guide <span className="arrow">&raquo;</span></Link>\n',
+    '<a href="/x">Docs <span aria-hidden="true">↗</span></a>\n',
+  ]) assert.deepStrictEqual(linesFor("template-punctuation", src, "a.tsx"), [1], src);
+  // A link whose only content is the arrow span has no label to glue it to.
+  assert.deepStrictEqual(
+    linesFor("template-punctuation", '<a href="/next" aria-label="Next page"><span aria-hidden="true">→</span></a>\n', "a.tsx"),
+    [],
+  );
+});
+
 test("placeholder-content reads the random avatar services", () => {
   const rulesFor = (src) => scanSource(src, "Team.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<img src="https://avatar.iran.liara.run/public" alt="" />\n'), ["placeholder-content"]);
