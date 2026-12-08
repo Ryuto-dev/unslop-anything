@@ -11562,3 +11562,30 @@ test("tracked-caps-label reads a Tailwind @apply eyebrow in a stylesheet", () =>
   assert.deepStrictEqual(lines(".fields thead th {\n  @apply uppercase tracking-wide;\n}\n"), []);
 });
 
+
+test("swift test folders Tests/, *Tests/ and *UITests/ are skipped in folder scans (#1038)", () => {
+  const fs = require("fs");
+  const os = require("os");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-spm-"));
+  fs.mkdirSync(path.join(root, "Sources", "App"), { recursive: true });
+  fs.mkdirSync(path.join(root, "Tests", "AppTests"), { recursive: true });
+  fs.mkdirSync(path.join(root, "MyAppUITests", "Screens"), { recursive: true });
+  fs.writeFileSync(path.join(root, "Sources", "App", "HomeView.swift"),
+    'import SwiftUI\n\nstruct HomeView: View {\n    var body: some View { Text("Home") }\n}\n');
+  fs.writeFileSync(path.join(root, "Tests", "AppTests", "TestData.swift"),
+    'import XCTest\n@testable import App\n\nenum TestData {\n    static let error = "Oops! Something went wrong"\n    static let user = "John Doe"\n}\n');
+  fs.writeFileSync(path.join(root, "MyAppUITests", "Screens", "LoginScreen.swift"),
+    'import XCTest\n\nstruct LoginScreen {\n    let app: XCUIApplication\n    var banner: XCUIElement { app.staticTexts["Welcome back!"] }\n}\n');
+  // A real feature folder must not be swallowed by the Tests suffix rule.
+  fs.mkdirSync(path.join(root, "Contests"), { recursive: true });
+  fs.writeFileSync(path.join(root, "Contests", "Winners.kt"), 'val message = "Oops! Something went wrong"\n');
+  try {
+    const findings = scan([root], { platform: "mobile" }).findings;
+    assert.ok(findings.every((f) => !/AppTests|UITests/.test(f.file || "")),
+      `test-folder helpers leaked into findings: ${JSON.stringify(findings)}`);
+    assert.ok(findings.some((f) => /Contests/.test(f.file || "")),
+      "a real feature folder named Contests was skipped by the suffix rule");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
