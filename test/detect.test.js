@@ -1141,6 +1141,51 @@ test("--ignore errors cleanly when value is missing or followed by another flag"
   }
 });
 
+test("--ignore trims spaces around each id (#1036)", () => {
+  const fs = require("fs");
+  const os = require("os");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-"));
+  const file = path.join(root, "HomeView.swift");
+  fs.writeFileSync(
+    file,
+    'import SwiftUI\n\nstruct HomeView: View {\n    var body: some View {\n        Text("Welcome back!").ignoresSafeArea()\n    }\n}\n'
+  );
+  const log = console.log;
+  const err = console.error;
+  let out = "";
+  let errOut = "";
+  console.error = (m) => (errOut += m);
+  try {
+    // Baseline: both rules fire on this file.
+    out = "";
+    console.log = (s) => (out += s);
+    assert.strictEqual(main([file, "--json"]), 2);
+    assert.strictEqual(JSON.parse(out).findings.length, 2);
+    // Lists typed with spaces parse like the bare comma list.
+    for (const value of ["welcome-back, safe-area-off", " welcome-back ,safe-area-off "]) {
+      out = "";
+      assert.strictEqual(main([file, "--json", "--ignore", value]), 0);
+      assert.deepStrictEqual(JSON.parse(out).findings, []);
+    }
+    // A real unknown id still fails, named without stray spaces.
+    out = "";
+    errOut = "";
+    assert.strictEqual(main([file, "--json", "--ignore", "welcome-back, no-such-rule"]), 1);
+    assert.strictEqual(errOut, "Unknown rule: no-such-rule. See --list-rules.");
+    // Only spaces and commas is a missing value.
+    errOut = "";
+    assert.strictEqual(main([file, "--json", "--ignore", " , "]), 1);
+    assert.strictEqual(
+      errOut,
+      "Missing value for --ignore. Pass rule ids separated by commas; see --list-rules."
+    );
+  } finally {
+    console.log = log;
+    console.error = err;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("--list-rules shows stacks and platforms, and --json includes them", () => {
   const log = console.log;
   let out = "";

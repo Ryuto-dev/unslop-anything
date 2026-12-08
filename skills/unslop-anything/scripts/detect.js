@@ -7132,7 +7132,9 @@ function main(argv) {
         return 1;
       }
       i++;
-      const ids = value.split(",").filter(Boolean);
+      // Trim each id, so a list typed with spaces after the commas parses
+      // like the ignore comment does. Only spaces and commas left is empty.
+      const ids = value.split(",").map((id) => id.trim()).filter(Boolean);
       if (!ids.length) {
         console.error("Missing value for --ignore. Pass rule ids separated by commas; see --list-rules.");
         return 1;
