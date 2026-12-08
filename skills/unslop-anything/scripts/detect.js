@@ -6413,6 +6413,16 @@ const rules = [
           if (!inPlaceholder(m.index)) hits.push(m.index);
         }
       }
+      // v0 ships gray placeholder files and wires them where the real
+      // picture should go. A fallback for a missing image stays quiet:
+      // showing a gray box when the real one is missing is fine (#1031).
+      const v0Files = /(?<![\w-])\/placeholder(?:-user|-logo)?\.(?:svg|jpg|png)\b/i;
+      for (const m of matches(v0Files, code)) {
+        if (inPlaceholder(m.index)) continue;
+        const before = code.slice(code.lastIndexOf("\n", m.index) + 1, m.index);
+        if (/(?:\|\||\?\?)\s*["'`]?$/.test(before)) continue;
+        hits.push(m.index);
+      }
       return hits;
     },
   },

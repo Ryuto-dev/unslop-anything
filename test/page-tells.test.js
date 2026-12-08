@@ -79,6 +79,21 @@ test("placeholder-content reads the random avatar services", () => {
   assert.deepStrictEqual(rulesFor('<img src="/team/ada.jpg" alt="Ada" />\n'), []);
 });
 
+test("placeholder-content reads v0's placeholder files (#1031)", () => {
+  const rulesFor = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).map((f) => f.rule);
+  for (const src of [
+    '<img src="/placeholder.svg?height=400&width=600" alt="Dashboard" />\n',
+    '<Image src="/placeholder.svg" alt="Dashboard" width={600} height={400} />\n',
+    '<img src="/placeholder.jpg" alt="Cover" />\n',
+    '<AvatarImage src="/placeholder-user.jpg" alt="Sarah" />\n',
+    '<img src="/placeholder-logo.svg" alt="Logo" />\n',
+    '<img src="/placeholder-logo.png" alt="Logo" />\n',
+  ]) assert.deepStrictEqual(rulesFor(src), ["placeholder-content"], src);
+  // A gray box as the fallback for a missing image is fine.
+  assert.deepStrictEqual(rulesFor('<Image src={post.image || "/placeholder.svg"} alt="" />\n'), []);
+  assert.deepStrictEqual(rulesFor('<Image src={post.image ?? "/placeholder.svg"} alt="" />\n'), []);
+});
+
 test("placeholder-content flags stock faces, placeholder images and placeholder names, not input placeholders", () => {
   assert.deepStrictEqual(linesFor("placeholder-content", '<img src="https://i.pravatar.cc/150?img=12" alt="Sarah">\n', "a.html"), [1]);
   assert.deepStrictEqual(linesFor("placeholder-content", 'const avatar = "https://randomuser.me/api/portraits/men/32.jpg";\n', "a.ts"), [1]);
