@@ -6350,7 +6350,7 @@ const rules = [
     fix: "Set the whole heading one way. If a phrase matters, give it its own line or its own size, or say it in the sentence under the heading.",
     find({ code }) {
       const hits = [];
-      const colorClass = /(?:^|[\s"'`{])(?:[\w-]+:)*(?:text-(?!(?:xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|inherit|current|transparent)\b)[a-z]+(?:-\d{2,3})?(?:\/\d+)?|text-\[#[\da-f]{3,8}\]|bg-[a-z]+-\d{2,3}|italic|underline|font-serif|accent|highlight|brand|primary|colored)(?![\w-])/i;
+      const colorClass = /(?:^|[\s"'`{])(?:[\w-]+:)*(?:text-(?!(?:xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|inherit|current|transparent)\b)[a-z]+(?:-\d{2,3})?(?:\/\d+)?|text-(?:\((?:color:)?--[\w-]+\)|\[(?:color:)?(?:#[\da-f]{3,8}|var\(--[\w-]+\)|(?:hsla?|rgba?|oklch|oklab|lab|lch|hwb|color)\([^()]*(?:\([^()]*\)[^()]*)*\))\])|bg-[a-z]+-\d{2,3}|italic|underline|font-serif|accent|highlight|brand|primary|colored)(?![\w-])/i;
       for (const m of matches(/<(h[1-3])(?=[\s>])/i, code)) {
         const open = tagEnd(code, m.index + 1);
         if (open === -1) continue;

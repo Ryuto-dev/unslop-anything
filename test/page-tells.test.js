@@ -50,6 +50,25 @@ test("accent-word flags one colored, italic or highlighted phrase inside a headi
   assert.deepStrictEqual(linesFor("accent-word", '<h4>Ship <span class="text-indigo-600">faster</span></h4>\n', "a.html"), []);
 });
 
+test("accent-word reads an arbitrary color value, not a size (#1028)", () => {
+  // The arbitrary forms set the color of the one word, like the hex form.
+  for (const cls of [
+    "text-[hsl(var(--primary))]",
+    "text-[rgb(99,102,241)]",
+    "text-[oklch(0.6_0.2_260)]",
+    "text-[color:var(--brand)]",
+    "text-[var(--brand)]",
+    "text-(--color-brand)",
+    "text-[#6366f1]",
+  ]) {
+    assert.deepStrictEqual(linesFor("accent-word", `<h1>Ship <span className="${cls}">faster</span> today</h1>\n`, "a.tsx"), [1], cls);
+  }
+  // Size and other non-color values stay quiet.
+  for (const cls of ["text-[2rem]", "text-[clamp(2rem,5vw,4rem)]", "text-[length:var(--size)]", "text-(length:--size)"]) {
+    assert.deepStrictEqual(linesFor("accent-word", `<h1>Ship <span className="${cls}">faster</span> today</h1>\n`, "a.tsx"), [], cls);
+  }
+});
+
 test("template-punctuation flags meta joined by middle dots and arrows glued to a label", () => {
   assert.deepStrictEqual(linesFor("template-punctuation", '<p class="meta">Design · Engineering · Product</p>\n', "a.html"), [1]);
   assert.deepStrictEqual(linesFor("template-punctuation", "<p>5 min &middot; 70k reads &middot; Tuesday</p>\n", "a.html"), [1]);
