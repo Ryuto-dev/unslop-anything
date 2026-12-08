@@ -151,4 +151,17 @@ test("rtl-physical flags left and right sides on a right-to-left screen", () => 
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="ml-4 rtl:mr-4 rtl:ml-0">x</div>\n', "a.html"), []);
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="ltr">\n<div class="ml-4">x</div>\n', "a.html"), []);
   assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="ms-4 pe-2 text-start">x</div>\n', "a.html"), []);
+
+  // A physical class behind a variant is as wrong on right-to-left as a plain
+  // one; the logical forms stay quiet, and rtl:/ltr: files bail out (#1034).
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="md:ml-4">x</div>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="flex gap-2 lg:pl-6">x</div>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<p class="sm:text-left">x</p>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="hover:border-l-4">x</div>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="md:hover:-mr-2">x</div>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="md:left-0">x</div>\n', "a.html"), [2]);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="md:ms-4">x</div>\n', "a.html"), []);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="lg:ps-6">x</div>\n', "a.html"), []);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<p class="sm:text-start">x</p>\n', "a.html"), []);
+  assert.deepStrictEqual(linesFor("rtl-physical", '<html dir="rtl">\n<div class="rtl:text-start">x</div>\n', "a.html"), []);
 });
