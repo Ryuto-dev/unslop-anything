@@ -29,6 +29,22 @@ test("hover-no-focus flags a control styled on hover in a file with no focus sty
   assert.deepStrictEqual(linesFor("hover-no-focus", 'const css = ".btn:hover { color: red }";\n', "a.tsx"), []);
 });
 
+test("hover-no-focus does not read tab inside table (#1029)", () => {
+  // A highlighted table row is not a control and needs no focus style.
+  for (const src of [
+    ".table-row:hover { background: #f5f5f5; }\n",
+    ".data-table tr:hover { background: #f5f5f5; }\n",
+    ".stable-list li:hover { background: #f5f5f5; }\n",
+    ".tablet-grid:hover { background: #f5f5f5; }\n",
+  ]) assert.deepStrictEqual(linesFor("hover-no-focus", src, "a.css"), [], src);
+  // Real tab classes still report.
+  for (const cls of ["tab", "tabs", "tab-item", "tabs__trigger", "nav-tab", "tabTrigger"]) {
+    assert.deepStrictEqual(linesFor("hover-no-focus", `.${cls}:hover { color: #222; }\n`, "a.css"), [1], cls);
+  }
+  // The other words keep their current matching.
+  assert.deepStrictEqual(linesFor("hover-no-focus", ".menu-list:hover { color: #222; }\n", "a.css"), [1]);
+});
+
 test("accent-word reads an underlined word in a heading", () => {
   const rulesFor = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<h1>Our <u>fast</u> platform</h1>\n"), ["accent-word"]);
